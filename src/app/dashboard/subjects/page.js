@@ -1,34 +1,31 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { BookOpen, Plus, Trash2, BookMarked, MoreHorizontal } from "lucide-react";
-
-const CLASS_ID = "123456"; // dynamic later
+import { get, post, del } from "../../../lib/apiClient";
 
 export default function SubjectsPage() {
+  const searchParams = useSearchParams();
+  const CLASS_ID = searchParams?.get("classId") || null;
+
   const [subject, setSubject] = useState("");
   const [subjects, setSubjects] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // token
-  const token =
-    typeof window !== "undefined" ? localStorage.getItem("token") : null;
+  const parseList = (res) => {
+    if (!res) return [];
+    if (Array.isArray(res)) return res;
+    if (res.data && Array.isArray(res.data)) return res.data;
+    return [];
+  };
 
-  /* =========================
-      FETCH SUBJECTS
-  ========================== */
+  /* FETCH SUBJECTS */
   const fetchSubjects = async () => {
+    if (!CLASS_ID) return;
     try {
       setLoading(true);
-      const res = await fetch(
-        `/api/subjects/class/${CLASS_ID}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-      const data = await res.json();
-      setSubjects(data);
+      const res = await get(`/subjects/class/${CLASS_ID}`);
+      setSubjects(parseList(res));
     } catch (err) {
       console.error(err);
     } finally {
@@ -38,51 +35,32 @@ export default function SubjectsPage() {
 
   useEffect(() => {
     fetchSubjects();
-  }, []);
+  }, [CLASS_ID]);
 
-  /* =========================
-      ADD SUBJECT
-  ========================== */
+  /* ADD SUBJECT */
   const addSubject = async (e) => {
+    console.log('click',(!CLASS_ID));
+    
     e.preventDefault();
-    if (!subject.trim()) return;
+    if (!subject.trim() || !CLASS_ID) return;
 
     try {
-      const res = await fetch("/api/subjects", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          name: subject,
-          classId: CLASS_ID,
-        }),
-      });
-
-      const data = await res.json();
-      setSubjects((prev) => [...prev, data]);
+      const payload = { name: subject, classId: CLASS_ID };
+      const res = await post("/subjects", payload);
+      const created = res && res.data ? res.data : res;
+      setSubjects((prev) => [...prev, created]);
       setSubject("");
     } catch (err) {
       console.error(err);
     }
   };
 
-  /* =========================
-      DELETE SUBJECT
-  ========================== */
+  /* DELETE SUBJECT */
   const removeSubject = async (id) => {
     if (!confirm("Delete this subject?")) return;
-
     try {
-      await fetch(`/api/subjects/${id}`, {
-        method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      setSubjects((prev) => prev.filter((s) => s._id !== id));
+      await del(`/subjects/${id}`);
+      setSubjects((prev) => prev.filter((s) => (s._id || s.id) !== id));
     } catch (err) {
       console.error(err);
     }
