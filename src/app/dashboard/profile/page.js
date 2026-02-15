@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { User, Mail, Camera, ShieldCheck, Bell, Save } from "lucide-react";
 
-const API_URL = "http://localhost:5000/api/profile";
+// const API_URL = "/api/auth/me";
 
 export default function ProfilePage() {
   const [name, setName] = useState("");
@@ -20,7 +20,7 @@ export default function ProfilePage() {
      READ – Get Profile
   ========================= */
   useEffect(() => {
-    fetch(API_URL, {
+    fetch( "/api/auth/me", {
       headers: {
         Authorization: `Bearer ${token}`,
       },
